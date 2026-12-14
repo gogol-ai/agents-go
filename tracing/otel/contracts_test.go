@@ -48,7 +48,7 @@ func TestInfoAttributesNotRetained(t *testing.T) {
 	attrs[0] = tracing.Attr("k", "changed")
 	s.End(nil)
 	if got := attrMap(findSpan(t, exp.GetSpans(), "s"))["k"]; got != attribute.StringValue("v") {
-		t.Errorf("k = %v, want v", got.Emit())
+		t.Errorf("k = %v, want v", got.String())
 	}
 }
 

@@ -6,17 +6,30 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # The OpenTelemetry adapter module.
+  # The OpenTelemetry adapter module. The go.opentelemetry.io modules are
+  # released together and must move together: one pull request for all.
   - package-ecosystem: gomod
     directory: /tracing/otel
     schedule:
       interval: weekly
+    groups:
+      opentelemetry:
+        patterns:
+          - "go.opentelemetry.io/*"
   # The driver-backed test module; never published.
   - package-ecosystem: gomod
     directory: /sqlsession/internal/drivertest
     schedule:
       interval: weekly
+    groups:
+      sql-drivers:
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

@@ -1,0 +1,8 @@
+{
+  "id": "resp_custom",
+  "status": "completed",
+  "output": [
+    {"type": "custom_tool_call", "id": "ctc_1", "call_id": "call_u", "name": "sql", "status": "completed",
+     "input": "SELECT 1;"}
+  ]
+}

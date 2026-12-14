@@ -1,0 +1,9 @@
+{"format":1,"kind":"user","id":"u1","text":"Compare these","content":[{"kind":"image","url":"https://example.com/a.png","detail":"high"},{"kind":"image","data":"iVBORw==","media_type":"image/png"},{"kind":"file","data":"JVBERi0xLjc=","media_type":"application/pdf","filename":"r.pdf"},{"kind":"file","file_id":"file-1"}],"has_content":true}
+{"format":1,"kind":"reasoning","reasoning":{"summary":["look","compare"],"provider":"openai","data":{"encrypted_content":"abc","id":"rs_1"}}}
+{"format":1,"kind":"provider","provider":{"provider":"openai","type":"web_search_call","data":{"id":"ws_1","status":"completed","n":12345678901234567890}}}
+{"format":1,"kind":"tool_call","tool_call":{"id":"c1","name":"lookup","arguments":{"q":"héllo","n":1}}}
+{"format":1,"kind":"tool_call","tool_call":{"id":"c2","name":"shell","arguments":{"commands":["ls"]},"native":{"provider":"openai","type":"shell","data":{"type":"shell_call","call_id":"c2","action":{"commands":["ls"]}}}}}
+{"format":1,"kind":"tool_result","tool_result":{"call_id":"c1","output":"{\"answer\":42}","content":[{"kind":"image","data":"AQID","media_type":"image/jpeg","detail":"low"}]}}
+{"format":1,"kind":"tool_result","tool_result":{"call_id":"c2","output":"tool failed","is_error":true}}
+{"format":1,"kind":"assistant","id":"msg_1","text":"See héllo and r.pdf.","annotations":[{"kind":"url_citation","start":4,"end":10,"url":"https://example.com","title":"Example","provider":"openai","data":{"type":"url_citation","start_index":4,"end_index":9}},{"kind":"file_citation","start":15,"end":20,"file_id":"file-1","filename":"r.pdf"}]}
+{"format":1,"kind":"refusal","text":"I can't help with that."}

@@ -1,0 +1,6 @@
+: keep-alive comment
+
+data: {"id":"chatcmpl-text","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello there."},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-text","choices":[],"usage":{"prompt_tokens":100,"completion_tokens":30,"total_tokens":130,"prompt_tokens_details":{"cached_tokens":40},"completion_tokens_details":{"reasoning_tokens":10}}}
+

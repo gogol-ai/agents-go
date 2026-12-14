@@ -1,0 +1,8 @@
+{
+  "id": "resp_shell",
+  "status": "completed",
+  "output": [
+    {"type": "shell_call", "id": "sc_1", "call_id": "call_s", "status": "completed",
+     "action": {"commands": ["echo one", "echo two >&2; exit 3"], "timeout_ms": 5000, "max_output_length": 4096}}
+  ]
+}

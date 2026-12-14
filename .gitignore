@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Go test and build artifacts
+*.test
+*.out
+*.prof
+/bin/
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.save
+
+# Local coding-agent tooling and configuration
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
+
+# Local multi-module workspace (develop root and tracing/otel together)
+go.work
+go.work.sum

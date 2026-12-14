@@ -1,0 +1,7 @@
+{
+  "id": "resp_mcp",
+  "status": "completed",
+  "output": [
+    {"type": "mcp_approval_request", "id": "mcpr_1", "server_label": "docs", "name": "delete_page", "arguments": "{}"}
+  ]
+}

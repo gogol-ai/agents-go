@@ -1,0 +1,6 @@
+{
+  "id": "resp_failed",
+  "status": "failed",
+  "error": {"code": "server_error", "message": "The server had an error processing your request."},
+  "output": []
+}

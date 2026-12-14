@@ -1,0 +1,9 @@
+{
+  "id": "resp_after",
+  "status": "completed",
+  "output": [
+    {"type": "message", "id": "msg_2", "status": "completed", "role": "assistant",
+     "content": [{"type": "output_text", "text": "Sunny in Oslo.", "annotations": []}]}
+  ],
+  "usage": {"input_tokens": 60, "output_tokens": 6, "total_tokens": 66}
+}

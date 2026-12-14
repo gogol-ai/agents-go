@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "run_id": "0123456789abcdef0123456789abcdef",
+  "pause_id": "fedcba9876543210fedcba9876543210",
+  "agent": "A",
+  "items": [
+    {
+      "kind": "user",
+      "text": "remove it"
+    }
+  ],
+  "input_index": 0,
+  "turn": 1,
+  "turns": 1,
+  "tool_calls": 1,
+  "elapsed_ns": 87334,
+  "model_attempts": 1,
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cached_input_tokens": 0,
+    "reasoning_tokens": 0
+  },
+  "registry": [
+    {
+      "id": "c1",
+      "name": "delete_file",
+      "arguments": {},
+      "completed": false
+    }
+  ],
+  "input_guardrails": [
+    {
+      "guardrail": "screen",
+      "agent_id": "agent_fixture",
+      "info": {
+        "labels": [
+          "ok"
+        ],
+        "score": 0.25
+      }
+    },
+    {
+      "guardrail": "quiet",
+      "agent_id": "agent_fixture"
+    }
+  ],
+  "pending": {
+    "calls": [
+      {
+        "id": "c1",
+        "name": "delete_file",
+        "arguments": {}
+      }
+    ],
+    "items": [
+      {
+        "kind": "tool_call",
+        "tool_call": {
+          "id": "c1",
+          "name": "delete_file",
+          "arguments": {}
+        }
+      }
+    ],
+    "needs": [
+      true
+    ],
+    "types": [
+      "function"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "chatcmpl-text",
+  "object": "chat.completion",
+  "created": 1764000000,
+  "model": "gpt-test",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": "Hello there.", "refusal": null, "annotations": []},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 100,
+    "completion_tokens": 30,
+    "total_tokens": 130,
+    "prompt_tokens_details": {"cached_tokens": 40},
+    "completion_tokens_details": {"reasoning_tokens": 10}
+  }
+}

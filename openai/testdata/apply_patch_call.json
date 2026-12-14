@@ -1,0 +1,8 @@
+{
+  "id": "resp_patch",
+  "status": "completed",
+  "output": [
+    {"type": "apply_patch_call", "id": "apc_1", "call_id": "call_p", "status": "completed",
+     "operation": {"type": "update_file", "path": "notes.txt", "diff": "@@\n a\n-b\n+B\n"}}
+  ]
+}

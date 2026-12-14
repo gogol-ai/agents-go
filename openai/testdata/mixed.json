@@ -1,0 +1,8 @@
+{
+  "id": "resp_mixed",
+  "status": "completed",
+  "output": [
+    {"type": "message", "id": "msg_m", "role": "assistant",
+     "content": [{"type": "output_text", "text": "a", "annotations": []}, {"type": "refusal", "refusal": "b"}]}
+  ]
+}

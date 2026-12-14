@@ -1,0 +1,10 @@
+{
+  "id": "resp_computer",
+  "status": "completed",
+  "output": [
+    {"type": "computer_call", "id": "cu_1", "call_id": "call_c", "status": "completed",
+     "actions": [{"type": "click", "x": 10, "y": 20, "button": "left", "extra": "dropped"},
+                 {"type": "type", "text": "hello"}],
+     "pending_safety_checks": [{"id": "sc_1", "code": "malicious_instructions", "message": "Check this page"}]}
+  ]
+}

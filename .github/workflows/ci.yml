@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The minimum version from go.mod and the current release.
+        go: ["1.26", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+      # Each module: the root SDK (with the OpenAI provider in openai/) and
+      # the OpenTelemetry adapter in tracing/otel/. The adapter requires a
+      # released SDK version (github.com/gogol-ai/agents-go v0.1.0) but is
+      # checked against the SDK in this commit: tidiness with a temporary
+      # replace, and everything else through a workspace (see the next step).
+      - name: go mod tidy
+        env:
+          GOWORK: "off"
+        run: |
+          go mod tidy && git diff --exit-code go.mod go.sum
+          cd tracing/otel
+          go mod edit -replace github.com/gogol-ai/agents-go=../..
+          go mod tidy
+          go mod edit -dropreplace github.com/gogol-ai/agents-go
+          git diff --exit-code go.mod go.sum
+      - name: workspace with the SDK in this commit
+        run: |
+          go work init . ./tracing/otel
+          go work edit -replace github.com/gogol-ai/agents-go@v0.1.0=.
+      - name: go vet
+        run: |
+          for dir in . tracing/otel; do
+            (cd "$dir" && go vet ./...)
+          done
+      - name: go test
+        run: |
+          for dir in . tracing/otel; do
+            (cd "$dir" && go test -race -count=1 ./...)
+          done
+
+  # The root module on the other platforms: the shell tool handles processes
+  # per platform, and apply_patch renames a temporary file over the original.
+  platforms:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      # Test fixtures are compared byte for byte.
+      - name: keep line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+
+  # The sqlsession package against real drivers: SQLite (pure
+  # Go) and a PostgreSQL service. The test module is unpublished and never imported.
+  sqlsession:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pg
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: sqlsession/internal/drivertest
+    env:
+      SQLSESSION_POSTGRES_DSN: postgres://postgres:pg@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: go mod tidy
+        run: go mod tidy && git diff --exit-code go.mod go.sum
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: sqlsession/internal/drivertest
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+      # As in the test job: lint the adapter against the SDK in this commit.
+      - name: workspace with the SDK in this commit
+        run: |
+          go work init . ./tracing/otel
+          go work edit -replace github.com/gogol-ai/agents-go@v0.1.0=.
+      - name: golangci-lint (tracing/otel)
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: tracing/otel

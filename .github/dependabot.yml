@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # The SDK module. Its go directive stays at the oldest supported Go
+  # release: check what an update does to it before merging.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  # The OpenTelemetry adapter module.
+  - package-ecosystem: gomod
+    directory: /tracing/otel
+    schedule:
+      interval: weekly
+  # The driver-backed test module; never published.
+  - package-ecosystem: gomod
+    directory: /sqlsession/internal/drivertest
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

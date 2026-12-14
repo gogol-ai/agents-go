@@ -1,0 +1,8 @@
+{
+  "id": "resp_structured",
+  "status": "completed",
+  "output": [
+    {"type": "message", "id": "msg_s", "status": "completed", "role": "assistant",
+     "content": [{"type": "output_text", "text": "{\"city\":\"Oslo\",\"temp\":18}", "annotations": []}]}
+  ]
+}

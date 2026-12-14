@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -104,8 +105,8 @@ func TestAttributeConversion(t *testing.T) {
 	check := func(key string, want attribute.Value) {
 		t.Helper()
 		v, ok := got[key]
-		if !ok || v != want && v.Emit() != want.Emit() || v.Type() != want.Type() {
-			t.Errorf("%s = %v (%v), want %v (%v)", key, v.Emit(), v.Type(), want.Emit(), want.Type())
+		if !ok || v.Type() != want.Type() || !reflect.DeepEqual(v.AsInterface(), want.AsInterface()) {
+			t.Errorf("%s = %v (%v), want %v (%v)", key, v.String(), v.Type(), want.String(), want.Type())
 		}
 	}
 	check("s", attribute.StringValue("x"))
@@ -127,7 +128,7 @@ func TestAttributeConversion(t *testing.T) {
 	check("nil", attribute.StringValue("null"))
 	check("stringer", attribute.StringValue("stringer!"))
 	if v := got["panicky"]; v.Type() != attribute.STRING {
-		t.Errorf("panicky = %v, want a string", v.Emit())
+		t.Errorf("panicky = %v, want a string", v.String())
 	}
 	check(tracingotel.KindAttribute, attribute.StringValue("trace"))
 }
@@ -183,7 +184,7 @@ func TestErrorStatus(t *testing.T) {
 	}
 	for _, e := range bad.Events {
 		for _, kv := range e.Attributes {
-			if strings.Contains(kv.Value.Emit(), "top-secret-arg") {
+			if strings.Contains(kv.Value.String(), "top-secret-arg") {
 				t.Errorf("event attribute %s leaks the error message", kv.Key)
 			}
 		}

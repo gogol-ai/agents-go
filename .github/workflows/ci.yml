@@ -33,19 +33,18 @@ jobs:
           fi
       # Each module: the root SDK (with the OpenAI provider in openai/) and
       # the OpenTelemetry adapter in tracing/otel/. The adapter requires a
-      # released SDK version (github.com/gogol-ai/agents-go v0.1.0) but is
-      # checked against the SDK in this commit: tidiness with a temporary
-      # replace, and everything else through a workspace (see the next step).
+      # released SDK version (github.com/gogol-ai/agents-go v0.1.0). Its
+      # go.mod and go.sum are what gets published, so their tidiness is
+      # checked against the published dependencies, with no workspace and no
+      # replace (as Dependabot resolves them). Vet, tests and lint check it
+      # against the SDK in this commit through a workspace (see the next step).
       - name: go mod tidy
         env:
           GOWORK: "off"
         run: |
-          go mod tidy && git diff --exit-code go.mod go.sum
-          cd tracing/otel
-          go mod edit -replace github.com/gogol-ai/agents-go=../..
-          go mod tidy
-          go mod edit -dropreplace github.com/gogol-ai/agents-go
-          git diff --exit-code go.mod go.sum
+          for dir in . tracing/otel; do
+            (cd "$dir" && go mod tidy && git diff --exit-code go.mod go.sum)
+          done
       - name: workspace with the SDK in this commit
         run: |
           go work init . ./tracing/otel

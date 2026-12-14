@@ -116,7 +116,7 @@ jobs:
       - name: go test
         run: go test -race -count=1 ./...
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
           working-directory: sqlsession/internal/drivertest
@@ -128,7 +128,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
       # As in the test job: lint the adapter against the SDK in this commit.
@@ -137,7 +137,7 @@ jobs:
           go work init . ./tracing/otel
           go work edit -replace github.com/gogol-ai/agents-go@v0.1.0=.
       - name: golangci-lint (tracing/otel)
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
           working-directory: tracing/otel

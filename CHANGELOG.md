@@ -10,6 +10,14 @@ The repository holds two Go modules, versioned separately:
 
 ## [Unreleased]
 
+## [tracing/otel 0.1.1] - 2026-12-14
+
+### Security
+
+- Require OpenTelemetry v1.48.0 (`otel`, `otel/sdk`, `otel/trace`), up from
+  v1.40.0. Fixes GO-2026-6974 (attribute length limit bypass, reachable from
+  the adapter), GO-2026-6975 and GO-2026-5506 (baggage parsing allocations).
+
 ## [0.1.0] - 2026-12-14
 
 Initial public release.
@@ -55,4 +63,5 @@ What is not implemented is listed under "Current limitations" in the
 documentation of package `runner`.
 
 [Unreleased]: https://github.com/gogol-ai/agents-go/compare/v0.1.0...HEAD
+[tracing/otel 0.1.1]: https://github.com/gogol-ai/agents-go/compare/tracing/otel/v0.1.0...tracing/otel/v0.1.1
 [0.1.0]: https://github.com/gogol-ai/agents-go/releases/tag/v0.1.0

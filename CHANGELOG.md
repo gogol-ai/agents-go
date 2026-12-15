@@ -10,6 +10,15 @@ The repository holds two Go modules, versioned separately:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Fixed
+
+- `mcp`: `StreamTransport.Request` and `Notify` with a context that is
+  already done now always fail with `ctx.Err()` and send nothing. Before,
+  they could still send the message and return the server's answer, so
+  `Connect` with a canceled context could succeed.
+
 ## [tracing/otel 0.1.1] - 2026-12-14
 
 ### Security

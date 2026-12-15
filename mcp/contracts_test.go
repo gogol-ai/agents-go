@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -295,7 +296,10 @@ func TestContractConnectOwnsTheTransport(t *testing.T) {
 	// A canceled Connect context matches ctx.Err().
 	dead, cancel2 := context.WithCancel(ctx)
 	cancel2()
-	_, err = mcp.Connect(dead, pipeServer(t))
+	c2, err := mcp.Connect(dead, pipeServer(t))
+	if err == nil {
+		_ = c2.Close() // keep the leak checks of later tests clean
+	}
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Connect with a canceled context = %v", err)
 	}
@@ -626,5 +630,37 @@ func TestContractToolOptionsCopyTheirNames(t *testing.T) {
 	r, _ := runner.New(runner.WithProvider(echoProvider{calls: []items.FunctionCall{call}}))
 	if _, err := r.Run(ctx, ag, items.UserMessage("go")); err != nil {
 		t.Fatalf("echo was gated: %v", err)
+	}
+}
+
+// A Request or Notify whose context is already done fails with ctx.Err()
+// and sends nothing, every time: no choice among ready select cases may let
+// the message out.
+func TestContractDoneContextSendsNothing(t *testing.T) {
+	cr, sw := io.Pipe() // server -> client, never written
+	sr, cw := io.Pipe() // client -> server
+	var sent atomic.Int64
+	read := make(chan struct{})
+	go func() {
+		defer close(read)
+		n, _ := io.Copy(io.Discard, sr)
+		sent.Add(n)
+	}()
+	tr := mcp.NewStreamTransport(cr, cw)
+	dead, cancel := context.WithCancel(context.Background())
+	cancel()
+	for range 200 {
+		if _, err := tr.Request(dead, "ping", nil); !errors.Is(err, context.Canceled) {
+			t.Fatalf("Request = %v, want context.Canceled", err)
+		}
+		if err := tr.Notify(dead, "notifications/ping", nil); !errors.Is(err, context.Canceled) {
+			t.Fatalf("Notify = %v, want context.Canceled", err)
+		}
+	}
+	_ = sw.Close() // ends the transport's read loop, which Close joins
+	_ = tr.Close()
+	<-read
+	if n := sent.Load(); n != 0 {
+		t.Fatalf("%d bytes sent with a done context", n)
 	}
 }

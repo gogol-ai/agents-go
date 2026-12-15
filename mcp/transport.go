@@ -368,6 +368,12 @@ func (t *StreamTransport) writeAsync(m *rpcMessage) {
 
 // Request implements [Transport].
 func (t *StreamTransport) Request(ctx context.Context, method string, params any) (json.RawMessage, error) {
+	// A done context fails the call outright: the selects below choose at
+	// random among ready cases, so they alone could still send the request
+	// and return the server's answer.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	p, err := marshalParams(params)
 	if err != nil {
 		return nil, err
@@ -417,6 +423,9 @@ func (t *StreamTransport) Request(ctx context.Context, method string, params any
 
 // Notify implements [Transport].
 func (t *StreamTransport) Notify(ctx context.Context, method string, params any) error {
+	if err := ctx.Err(); err != nil { // as in Request
+		return err
+	}
 	p, err := marshalParams(params)
 	if err != nil {
 		return err

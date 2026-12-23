@@ -72,7 +72,7 @@ func (e toolExecutor) needsApproval(ctx context.Context, prepared []preparedCall
 			ExecutionInfo: state.execInfo(state.current),
 			CallID:        p.call.ID,
 			Tool:          p.call.Name,
-			ToolType:      p.toolType(),
+			ToolType:      p.toolType,
 			Arguments:     bytes.Clone(p.call.Arguments),
 		}
 		ok, err := callRecovered(func() (bool, error) { return policy(ctx, in) })

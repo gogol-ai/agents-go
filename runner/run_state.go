@@ -164,12 +164,11 @@ func (s *runState) emitItem(name ItemEventName, it items.Item, tt tool.Type) err
 	return s.emitEvent(ItemEvent{AgentID: s.current.ID(), Name: name, Item: items.Clone([]items.Item{it})[0], ToolType: tt})
 }
 
-// toolType reports whether name is one of the current Agent's AgentTools.
+// toolType returns the kind of the current Agent's tool named name; a name
+// it has no tool for counts as a function tool.
 func (s *runState) toolType(name string) tool.Type {
-	if _, ok := s.current.AgentTool(name); ok {
-		return tool.TypeAgent
-	}
-	return tool.TypeFunction
+	t, _ := resolveTool(s.current, name)
+	return t.toolType()
 }
 
 // invocationRecord is the Run-scoped identity of an accepted tool call.

@@ -13,7 +13,6 @@ import (
 	"github.com/gogol-ai/agents-go/internal/errfmt"
 	"github.com/gogol-ai/agents-go/items"
 	"github.com/gogol-ai/agents-go/session"
-	"github.com/gogol-ai/agents-go/tool"
 )
 
 // Resume continues a Run that paused for approval ([*InterruptedError]) from
@@ -260,15 +259,11 @@ func checkPendingKinds(ag *agent.Agent, p *pendingBatch) error {
 		if pc.status == callRejected || pc.status == callUnresolved {
 			continue
 		}
-		var now tool.Type
-		if _, ok := ag.Tool(c.Name); ok {
-			now = tool.TypeFunction
-		} else if _, ok := ag.AgentTool(c.Name); ok {
-			now = tool.TypeAgent
-		} else {
+		t, ok := resolveTool(ag, c.Name)
+		if !ok {
 			continue
 		}
-		if now != pc.toolType {
+		if now := t.toolType(); now != pc.toolType {
 			return fmt.Errorf("agents: %w: call %q was paused as a %s tool call and agent %q now has %q as a %s tool",
 				ErrInvalidRunState, errfmt.Truncate(c.ID, errfmt.MaxKindInError), pc.toolType,
 				errfmt.Truncate(ag.Name(), errfmt.MaxKindInError), errfmt.Truncate(c.Name, errfmt.MaxKindInError), now)

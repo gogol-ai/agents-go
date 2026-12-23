@@ -390,7 +390,7 @@ func (s *runState) interrupt(step stepResult, prepared []preparedCall, needs []b
 		},
 	}
 	for i, p := range prepared {
-		c := pendingCall{call: items.CloneCall(p.call), toolType: p.toolType()}
+		c := pendingCall{call: items.CloneCall(p.call), toolType: p.toolType}
 		switch {
 		case p.unresolved:
 			c.status = callUnresolved

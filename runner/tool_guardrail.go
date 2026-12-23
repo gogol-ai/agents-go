@@ -46,7 +46,7 @@ func guardInput(state *runState, p preparedCall) tool.InputGuardrailInput {
 		ExecutionInfo: state.execInfo(state.current),
 		CallID:        p.call.ID,
 		Tool:          p.call.Name,
-		ToolType:      p.toolType(),
+		ToolType:      p.toolType,
 		Arguments:     bytes.Clone(p.call.Arguments),
 	}
 }

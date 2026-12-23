@@ -33,9 +33,9 @@ type preparedCall struct {
 	invoke tool.Invocation
 	// timeout is the function tool's timeout; zero without one.
 	timeout time.Duration
-	// agentTool reports that the call runs a nested execution, which must
-	// stay on the Run's goroutine.
-	agentTool bool
+	// toolType is the kind of tool the call runs; an unresolved call counts
+	// as a function tool.
+	toolType tool.Type
 	// approval and guards are the approval policy and guardrails of the
 	// tool the call runs.
 	approval tool.ApprovalPolicy
@@ -72,13 +72,10 @@ func (e toolExecutor) notFoundError(c items.FunctionCall) error {
 		ErrToolNotFound, errfmt.Truncate(c.Name, errfmt.MaxKindInError), errfmt.Truncate(c.ID, errfmt.MaxKindInError))
 }
 
-// toolType reports the kind of tool the call runs.
-func (p preparedCall) toolType() tool.Type {
-	if p.agentTool {
-		return tool.TypeAgent
-	}
-	return tool.TypeFunction
-}
+// onRunGoroutine reports that the call must stay on the Run's goroutine: an
+// AgentTool call runs a nested execution there. The handlers of other calls
+// may run on goroutines of their own (see executeConcurrent).
+func (p preparedCall) onRunGoroutine() bool { return p.toolType == tool.TypeAgent }
 
 // prepareBatch validates the whole batch before any handler runs: batch size,
 // call IDs (against the execution and within the batch), tool resolution,
@@ -128,10 +125,9 @@ func (e toolExecutor) prepareBatch(calls []items.FunctionCall, state *runState, 
 		}
 		seen[c.ID] = struct{}{}
 
-		p := preparedCall{call: c}
+		p := preparedCall{call: c, toolType: tool.TypeFunction}
 		var err error
-		fnTool, isTool := e.agent.Tool(c.Name)
-		at, isAgentTool := e.agent.AgentTool(c.Name)
+		target, found := resolveTool(e.agent, c.Name)
 		var pc pendingCall
 		if replay {
 			pc = paused.calls[i]
@@ -144,12 +140,12 @@ func (e toolExecutor) prepareBatch(calls []items.FunctionCall, state *runState, 
 					tool.ErrArguments, errfmt.Truncate(c.ID, errfmt.MaxKindInError))
 			}
 			// It keeps the tool type it had when it was rejected.
-			p.agentTool = pc.toolType == tool.TypeAgent
+			p.toolType = pc.toolType
 			p.rejection = pc.rejection
 			prepared = append(prepared, p)
 			continue
 		}
-		if !isTool && !isAgentTool ||
+		if !found ||
 			!replay && state.isDisabled(c.Name) ||
 			pc.status == callUnresolved {
 			if err := e.notFoundError(c); err != nil {
@@ -159,7 +155,8 @@ func (e toolExecutor) prepareBatch(calls []items.FunctionCall, state *runState, 
 			prepared = append(prepared, p)
 			continue
 		}
-		if isTool {
+		p.toolType = target.toolType()
+		if fnTool := target.function; fnTool != nil {
 			p.approval, p.guards = fnTool.Approval(), fnTool.Guards()
 			p.invoke, err = fnTool.Prepare(c.Arguments)
 			if err == nil && fnTool.Timeout() > 0 {
@@ -170,7 +167,8 @@ func (e toolExecutor) prepareBatch(calls []items.FunctionCall, state *runState, 
 				p.invoke = withCallInfo(p.invoke, callctx.Info{CallID: c.ID, Execution: state.execInfo(state.current)})
 			}
 		} else {
-			p.agentTool, p.approval, p.guards = true, agentimpl.AgentToolApproval(at), agentimpl.AgentToolGuards(at)
+			at := target.agentTool
+			p.approval, p.guards = agentimpl.AgentToolApproval(at), agentimpl.AgentToolGuards(at)
 			p.invoke, err = e.prepareAgentTool(at, c, state)
 		}
 		if err != nil {
@@ -282,7 +280,7 @@ func (e toolExecutor) executeEach(ctx context.Context, prepared []preparedCall, 
 			}
 			continue
 		}
-		if err := state.fireToolStart(ctx, p.call, p.toolType()); err != nil {
+		if err := state.fireToolStart(ctx, p.call, p.toolType); err != nil {
 			return err
 		}
 		outcome, fatal := p.invoke(ctx)
@@ -305,7 +303,7 @@ func (e toolExecutor) executeEach(ctx context.Context, prepared []preparedCall, 
 // call only, never through a chain.
 func (e toolExecutor) ownLimit(p preparedCall, herr error) bool {
 	_, ok := herr.(*agentToolLimitError)
-	return p.agentTool && ok
+	return p.toolType == tool.TypeAgent && ok
 }
 
 // settle classifies the outcome of a call: a fatal error or a handler error
@@ -340,7 +338,7 @@ func (e toolExecutor) finish(ctx context.Context, state *runState, p preparedCal
 	if err != nil {
 		return err
 	}
-	if err := state.fireToolEnd(ctx, p.call, p.toolType(), res); err != nil {
+	if err := state.fireToolEnd(ctx, p.call, p.toolType, res); err != nil {
 		return err
 	}
 	return onResult(res)
@@ -358,7 +356,7 @@ func (e toolExecutor) runsConcurrently(prepared []preparedCall, limit int) bool 
 			continue
 		}
 		resolved++
-		if !p.agentTool {
+		if !p.onRunGoroutine() {
 			functions++
 		}
 	}
@@ -455,7 +453,7 @@ func (e toolExecutor) executeConcurrent(ctx context.Context, prepared []prepared
 	}
 	functions := 0
 	for _, p := range prepared {
-		if p.agentTool || p.skipped() {
+		if p.onRunGoroutine() || p.skipped() {
 			continue
 		}
 		functions++
@@ -470,7 +468,7 @@ func (e toolExecutor) executeConcurrent(ctx context.Context, prepared []prepared
 	for i, p := range prepared {
 		if p.skipped() {
 			batch.results[i] = p.skipResult()
-		} else if !p.agentTool {
+		} else if !p.onRunGoroutine() {
 			queue <- i
 		}
 	}
@@ -487,7 +485,7 @@ func (e toolExecutor) executeConcurrent(ctx context.Context, prepared []prepared
 	}
 
 	for i, p := range prepared {
-		if !p.agentTool || p.skipped() {
+		if !p.onRunGoroutine() || p.skipped() {
 			continue
 		}
 		if bctx.Err() != nil {

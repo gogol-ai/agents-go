@@ -685,7 +685,7 @@ func fixedToolTypes(prepared []preparedCall) map[string]tool.Type {
 		case p.unresolved:
 			tt = tool.TypeFunction
 		case p.rejection != "":
-			tt = p.toolType()
+			tt = p.toolType
 		default:
 			continue
 		}
